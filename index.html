@@ -995,6 +995,8 @@ textarea.rg-in{resize:vertical;min-height:64px}
     <span class="fbar-badge" id="re-badge" style="display:none"></span>
     <button class="btn-reset" onclick="resetRE()">✕ Limpiar</button>
     <div class="fbar-sep"></div>
+    <span class="fbar-lbl eq-ui" style="display:none">Equipo:</span>
+    <select id="re-fsub" class="eq-ui" style="display:none" onchange="eqSub('re')" title="Subgerente comercial: muestra todo su equipo"><option value="ALL">Todos los equipos</option></select>
     <span class="fbar-lbl">Asesor:</span>
     <select id="re-fa" onchange="applyRE()"><option value="ALL">Todos los asesores</option></select>
     <span class="fbar-lbl-sm" style="margin-left:8px">Año:</span>
@@ -1102,6 +1104,8 @@ textarea.rg-in{resize:vertical;min-height:64px}
     <span class="fbar-badge" id="ab-badge" style="display:none"></span>
     <button class="btn-reset" onclick="resetF('ab')">✕ Limpiar</button>
     <div class="fbar-sep"></div>
+    <span class="fbar-lbl eq-ui" style="display:none">Equipo:</span>
+    <select id="ab-fsub" class="eq-ui" style="display:none" onchange="eqSub('ab')" title="Subgerente comercial: muestra todo su equipo"><option value="ALL">Todos los equipos</option></select>
     <span class="fbar-lbl">Asesor:</span>
     <select id="ab-fa" onchange="applyF('ab')"><option value="ALL">Todos los asesores</option></select>
     <span class="fbar-lbl-sm" style="margin-left:8px">Año:</span>
@@ -1155,6 +1159,8 @@ textarea.rg-in{resize:vertical;min-height:64px}
     <span class="fbar-badge" id="ga-badge" style="display:none"></span>
     <button class="btn-reset" onclick="resetF('ga')">✕ Limpiar</button>
     <div class="fbar-sep"></div>
+    <span class="fbar-lbl eq-ui" style="display:none">Equipo:</span>
+    <select id="ga-fsub" class="eq-ui" style="display:none" onchange="eqSub('ga')" title="Subgerente comercial: muestra todo su equipo"><option value="ALL">Todos los equipos</option></select>
     <span class="fbar-lbl">Asesor:</span>
     <select id="ga-fa" onchange="applyF('ga')"><option value="ALL">Todos los asesores</option></select>
     <span class="fbar-lbl-sm" style="margin-left:8px">Año:</span>
@@ -1207,6 +1213,8 @@ textarea.rg-in{resize:vertical;min-height:64px}
     <span class="fbar-badge" id="pe-badge" style="display:none"></span>
     <button class="btn-reset" onclick="resetF('pe')">✕ Limpiar</button>
     <div class="fbar-sep"></div>
+    <span class="fbar-lbl eq-ui" style="display:none">Equipo:</span>
+    <select id="pe-fsub" class="eq-ui" style="display:none" onchange="eqSub('pe')" title="Subgerente comercial: muestra todo su equipo"><option value="ALL">Todos los equipos</option></select>
     <span class="fbar-lbl">Asesor:</span>
     <select id="pe-fa" onchange="applyF('pe')"><option value="ALL">Todos los asesores</option></select>
     <span class="fbar-lbl-sm" style="margin-left:8px">Año:</span>
@@ -1278,6 +1286,8 @@ textarea.rg-in{resize:vertical;min-height:64px}
       <button class="tipo-btn" onclick="setPdT('CON',this)">CON</button>
     </div>
     <input class="fbar-search" id="pd-fq" type="search" placeholder="🔍 Buscar por cliente, asesor o #Tarea…" oninput="renderPd()">
+    <span class="fbar-lbl-sm eq-ui" style="display:none">Equipo:</span>
+    <select id="pd-fsub" class="eq-ui" style="display:none" onchange="eqSub('pd')" title="Subgerente comercial: muestra todo su equipo"><option value="ALL">Todos los equipos</option></select>
     <span class="fbar-lbl-sm">Asesor:</span>
     <select id="pd-fa" onchange="renderPd()"><option value="ALL">Todos los asesores</option></select>
     <span class="fbar-lbl-sm">Año:</span>
@@ -1340,6 +1350,8 @@ textarea.rg-in{resize:vertical;min-height:64px}
       <button class="tipo-btn" onclick="setGeT('CON',this)">CON</button>
     </div>
     <input class="fbar-search" id="ge-fq" type="search" placeholder="🔍 Buscar por cliente, asesor, estado o #Tarea…" oninput="renderGe()">
+    <span class="fbar-lbl-sm eq-ui" style="display:none">Equipo:</span>
+    <select id="ge-fsub" class="eq-ui" style="display:none" onchange="eqSub('ge')" title="Subgerente comercial: muestra todo su equipo"><option value="ALL">Todos los equipos</option></select>
     <span class="fbar-lbl-sm">Asesor:</span>
     <select id="ge-fa" onchange="renderGe()"><option value="ALL">Todos los asesores</option></select>
     <span class="fbar-lbl-sm">Estado:</span>
@@ -1476,6 +1488,56 @@ let OPS = {ab:[], ga:[], pe:[], pd:[], per:[]};
    espacios ni signos, en mayúsculas. Agregar aquí cada variante nueva. */
 const asesorKey=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toUpperCase().replace(/[^A-Z0-9]/g,'');
 const ASESOR_ALIAS={YESENIACOYANTES:'Yessenia Collantes',YESENIACOLLANTES:'Yessenia Collantes',YESSENIACOYANTES:'Yessenia Collantes'};
+/* v9.49 — VISTA POR EQUIPOS. data.estructura = hoja ESTRUCTURA COMERCIAL (Usuario, Nombre, Rol, Reporta a, Activo, Alias).
+   El asesor de cada tarea se ubica por Nombre o Alias (asesorKey) y se unifica al Nombre de la hoja. El filtro
+   "Subgerente" muestra todo lo que tiene a cargo: sus asesores directos y los equipos de quienes le reportan
+   (árbol por "Reporta a"). EQ_SIN = asesores sin ningún subgerente arriba (o sin asesor). Sin hoja → no se muestra. */
+const EQ_SIN='__SIN';
+let EQ={rows:[],byU:{},byKey:{},subs:[],chain:new Map()};
+function aplicarEstructura(lista,ops){
+  EQ={rows:(lista||[]).filter(r=>r&&r.usuario),byU:{},byKey:{},subs:[],chain:new Map()};
+  EQ.rows.forEach(r=>{EQ.byU[r.usuario]=r;});
+  EQ.rows.forEach(r=>[r.nombre,...(r.alias||[])].forEach(n=>{const k=asesorKey(n);if(k&&!EQ.byKey[k])EQ.byKey[k]=r;}));
+  (ops||[]).forEach(o=>{const r=EQ.byKey[asesorKey(o.asesor)];if(r&&r.nombre)o.asesor=r.nombre;});
+  /* subgerentes en orden de árbol: los de arriba primero y debajo los que les reportan */
+  const esSub=r=>r.rol==='SUBGERENTE',nom=r=>r.nombre||r.usuario,subs=EQ.rows.filter(esSub);
+  const hijos=u=>subs.filter(r=>eqJefeSub(r.usuario)===u).sort((a,b)=>nom(a).localeCompare(nom(b),'es'));
+  const raices=subs.filter(r=>!eqJefeSub(r.usuario)).sort((a,b)=>nom(a).localeCompare(nom(b),'es'));
+  const vis=new Set(),add=(r,d)=>{if(vis.has(r.usuario))return;vis.add(r.usuario);EQ.subs.push({usuario:r.usuario,nombre:nom(r),nivel:d,activo:r.activo!==false});hijos(r.usuario).forEach(h=>add(h,d+1));};
+  raices.forEach(r=>add(r,0));subs.forEach(r=>add(r,0));
+}
+/* usuario del subgerente más cercano por encima de u (sin contar a u) */
+function eqJefeSub(u){const seen=new Set([u]);let j=(EQ.byU[u]||{}).reporta;while(j&&!seen.has(j)){seen.add(j);const r=EQ.byU[j];if(!r)return '';if(r.rol==='SUBGERENTE')return j;j=r.reporta;}return '';}
+/* cadena del asesor hacia arriba (incluye a la persona) — memo por nombre */
+function eqChain(asesor){
+  const k=asesorKey(asesor);if(EQ.chain.has(k))return EQ.chain.get(k);
+  const c=[],seen=new Set();let u=(EQ.byKey[k]||{}).usuario;
+  while(u&&EQ.byU[u]&&!seen.has(u)){seen.add(u);c.push(u);u=EQ.byU[u].reporta;}
+  EQ.chain.set(k,c);return c;
+}
+const eqOn=()=>EQ.subs.length>0;
+const eqSinSub=o=>!eqChain(o.asesor).some(u=>(EQ.byU[u]||{}).rol==='SUBGERENTE');
+function eqPass(o,subg){if(!subg||subg==='ALL'||!eqOn())return true;return subg===EQ_SIN?eqSinSub(o):eqChain(o.asesor).includes(subg);}
+/* subgerente directo (el más cercano) — para los rankings por equipo */
+function eqSubNom(o){const u=eqChain(o.asesor).find(x=>(EQ.byU[x]||{}).rol==='SUBGERENTE');return u?(EQ.byU[u].nombre||u):'Sin subgerente';}
+const eqNom=u=>u===EQ_SIN?'Sin subgerente':((EQ.byU[u]||{}).nombre||u);
+function eqOpts(cur){
+  return '<option value="ALL">Todos los equipos</option>'+EQ.subs.map(s=>`<option value="${escA(s.usuario)}"${s.usuario===cur?' selected':''}>${'   '.repeat(s.nivel)}${s.nivel?'↳ ':''}${esc(s.nombre)}${s.activo?'':' (inactivo)'}</option>`).join('')
+    +`<option value="${EQ_SIN}"${cur===EQ_SIN?' selected':''}>Sin subgerente</option>`;
+}
+/* asesores visibles en el desplegable según el subgerente elegido */
+function eqAsesores(subg){
+  const all=[...OPS.ab,...OPS.ga,...OPS.per,...OPS.pd];
+  return [...new Set(all.filter(o=>eqPass(o,subg)).map(o=>(o.asesor||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'es'));
+}
+/* cambio de subgerente en una pestaña: rehace la lista de asesores y vuelve a filtrar */
+function eqFillAse(seg){
+  const sa=document.getElementById(`${seg}-fa`),ss=document.getElementById(`${seg}-fsub`);if(!sa)return;
+  const cur=sa.value,L=eqAsesores(ss?ss.value:'ALL');
+  sa.innerHTML='<option value="ALL">Todos los asesores</option>'+L.map(a=>`<option value="${escA(a)}">${esc(a)}</option>`).join('');
+  sa.value=L.includes(cur)?cur:'ALL';
+}
+function eqSub(seg){eqFillAse(seg);if(seg==='re')applyRE();else if(seg==='pd')renderPd();else if(seg==='ge')renderGe();else applyF(seg);}
 let TOTAL_REGISTROS_NETWORK = 0;   // Total filas con contenido en las hojas de gestores (todos los años)
 let D   = {GH:{ab:{sin:{ops:0,nrc:0,mrc:0},con:{ops:0,nrc:0,mrc:0}},ga:{sin:{ops:0,nrc:0,mrc:0},con:{ops:0,nrc:0,mrc:0}},pe:{sin:{ops:0,nrc:0,mrc:0},con:{ops:0,nrc:0,mrc:0}},wr:0,margen:0},
             CM:{ab:{sin:{ops:0,nrc:0,mrc:0},con:{ops:0,nrc:0,mrc:0}},ga:{sin:{ops:0,nrc:0,mrc:0},con:{ops:0,nrc:0,mrc:0}},pe:{sin:{ops:0,nrc:0,mrc:0},con:{ops:0,nrc:0,mrc:0}},wr:0,margen:0},
@@ -1571,7 +1633,7 @@ const fP=v=>new Intl.NumberFormat('es-EC',{minimumFractionDigits:2,maximumFracti
 const pct=(v,t)=>t>0?+(v/t*100).toFixed(1):0;
 
 /* ── FILTER STATE ── */
-const _FD=()=>({g:'ALL',t:'ALL',q:'',asesor:'ALL',anio:'ALL',mes_f:'ALL',desde:'',hasta:'',
+const _FD=()=>({g:'ALL',t:'ALL',q:'',asesor:'ALL',subg:'ALL',anio:'ALL',mes_f:'ALL',desde:'',hasta:'',
   /* Filtros extra — solo la pestaña Ops Perdidas los expone en el DOM.
      Con estos valores por defecto matchExtra() es un no-op, por eso es
      seguro llamarlo desde cualquier pestaña. */
@@ -1582,6 +1644,7 @@ function applyF(seg){
   F[seg].g=document.getElementById(`${seg}-fg`).value;
   F[seg].q=document.getElementById(`${seg}-fq`).value.toLowerCase().trim();
   F[seg].asesor=document.getElementById(`${seg}-fa`).value;
+  F[seg].subg=document.getElementById(`${seg}-fsub`)?.value||'ALL';   // v9.49
   F[seg].anio=document.getElementById(`${seg}-fanio`).value;
   F[seg].mes_f=document.getElementById(`${seg}-fmes`).value;
   F[seg].desde=document.getElementById(`${seg}-fdesde`).value;
@@ -1600,6 +1663,7 @@ function resetF(seg){
   F[seg]=_FD();
   document.getElementById(`${seg}-fg`).value='ALL';
   document.getElementById(`${seg}-fq`).value='';
+  {const e=document.getElementById(`${seg}-fsub`);if(e)e.value='ALL';eqFillAse(seg);}   // v9.49
   document.getElementById(`${seg}-fa`).value='ALL';
   document.getElementById(`${seg}-fanio`).value='ALL';
   document.getElementById(`${seg}-fmes`).value='ALL';
@@ -1672,6 +1736,7 @@ function matchF(o,filt,applyG=true){
   if(applyG&&filt.g&&filt.g!=='ALL'&&o.gestor!==filt.g)return false;
   if(filt.t&&filt.t!=='ALL'&&o.tipo!==filt.t)return false;
   if(filt.asesor&&filt.asesor!=='ALL'&&(o.asesor||'').trim()!==filt.asesor)return false;
+  if(!eqPass(o,filt.subg))return false;   // v9.49
   if(filt.anio&&filt.anio!=='ALL'){const fa=parseFechaA(o.fechaA);if(!fa||fa.getFullYear()!==+filt.anio)return false;}
   if(filt.mes_f&&filt.mes_f!=='ALL'){if((o.mes||'').trim().toUpperCase()!==filt.mes_f)return false;}
   if(filt.desde||filt.hasta){const fa=parseFechaA(o.fechaA);if(!fa)return false;
@@ -1704,6 +1769,7 @@ function applyRE(){
   F.re.g=document.getElementById('re-fg').value;
   F.re.q=document.getElementById('re-fq').value.toLowerCase().trim();
   F.re.asesor=document.getElementById('re-fa').value;
+  F.re.subg=document.getElementById('re-fsub')?.value||'ALL';   // v9.49
   F.re.anio=document.getElementById('re-fanio').value;
   F.re.mes_f=document.getElementById('re-fmes').value;
   F.re.desde=document.getElementById('re-fdesde').value;
@@ -1714,6 +1780,7 @@ function resetRE(){
   F.re=_FD();
   document.getElementById('re-fg').value='ALL';
   document.getElementById('re-fq').value='';
+  {const e=document.getElementById('re-fsub');if(e)e.value='ALL';eqFillAse('re');}   // v9.49
   document.getElementById('re-fa').value='ALL';
   document.getElementById('re-fanio').value='ALL';
   document.getElementById('re-fmes').value='ALL';
@@ -1736,9 +1803,12 @@ function initFilterOptions(){
   const allOps=[...OPS.ab,...OPS.ga,...OPS.pe,...OPS.pd];
   const asesores=[...new Set(allOps.map(o=>(o.asesor||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'es'));
   const anos=[...new Set(allOps.map(o=>{const fa=parseFechaA(o.fechaA);return fa?fa.getFullYear():null;}).filter(Boolean))].sort((a,b)=>b-a);
+  document.querySelectorAll('.eq-ui').forEach(e=>{e.style.display=eqOn()?'':'none';});   // v9.49 — filtro por equipo (hoja ESTRUCTURA COMERCIAL)
   ['ab','ga','pe','pd','ge','re'].forEach(seg=>{
+    const ss=document.getElementById(`${seg}-fsub`);
+    if(ss){const cur=ss.value;ss.innerHTML=eqOpts(cur);ss.value=eqOn()&&[...ss.options].some(o=>o.value===cur)?cur:'ALL';if(F[seg])F[seg].subg=ss.value;}
     const sa=document.getElementById(`${seg}-fa`);
-    if(sa){sa.innerHTML='<option value="ALL">Todos los asesores</option>'+asesores.map(a=>`<option value="${a}">${a}</option>`).join('');}
+    if(sa){const cur=sa.value,L=eqOn()?eqAsesores(ss?ss.value:'ALL'):asesores;sa.innerHTML='<option value="ALL">Todos los asesores</option>'+L.map(a=>`<option value="${escA(a)}">${esc(a)}</option>`).join('');sa.value=L.includes(cur)?cur:'ALL';}
     const sy=document.getElementById(`${seg}-fanio`);
     if(sy){sy.innerHTML='<option value="ALL">Todos</option>'+anos.map(y=>`<option value="${y}">${y}</option>`).join('');}
   });
@@ -1807,6 +1877,7 @@ function aggF(seg,filt){
     if(filt.g!=='ALL'&&o.gestor!==filt.g)return;
     if(filt.t!=='ALL'&&o.tipo!==filt.t)return;
     if(filt.asesor&&filt.asesor!=='ALL'&&(o.asesor||'').trim()!==filt.asesor)return;
+    if(!eqPass(o,filt.subg))return;   // v9.49
     if(filt.anio&&filt.anio!=='ALL'){const fa=parseFechaA(o.fechaA);if(!fa||fa.getFullYear()!==+filt.anio)return;}
     if(filt.mes_f&&filt.mes_f!=='ALL'){if((o.mes||'').trim().toUpperCase()!==filt.mes_f)return;}
     if(dDesde||dHasta){const fa=parseFechaA(o.fechaA);if(!fa)return;if(dDesde&&fa<dDesde)return;if(dHasta&&fa>dHasta)return;}
@@ -1879,7 +1950,7 @@ const COL={ab:'#F59E0B',ga:'#02C39A',pe:'#E55C6C'};
 function renderTab(seg){
   const col=COL[seg],filt=F[seg];
   const a=aggF(seg,filt),tot=a.tot.ops;
-  const active=(filt.g!=='ALL'||filt.t!=='ALL'||filt.q!==''||filt.asesor!=='ALL'||filt.anio!=='ALL'||filt.mes_f!=='ALL'||filt.desde!==''||filt.hasta!==''
+  const active=(filt.g!=='ALL'||filt.t!=='ALL'||filt.q!==''||filt.asesor!=='ALL'||(filt.subg||'ALL')!=='ALL'||filt.anio!=='ALL'||filt.mes_f!=='ALL'||filt.desde!==''||filt.hasta!==''
     ||(filt.fpdesde||'')!==''||(filt.fphasta||'')!==''||(filt.mMin||'')!==''||(filt.mMax||'')!==''||filt.fpSinFecha===false);
   const badge=document.getElementById(`${seg}-badge`);
   badge.style.display=active?'inline':'none';
@@ -2017,7 +2088,7 @@ function renderGestores(seg,totTab,col,filt){
    Valor del contrato (TCV) = NRC + MRC × meses de contrato (PROYECTOS GANADOS). */
 let FAB_GAN=null;                    // null = el backend aún no envía fabGanados (anterior a v9.24)
 let FAB_GAN_INFO=null;               // {hoja, filas} — backend v9.25
-const GAMX={prod:'',fab:'',dist:'',ase:'',tp:'',pend:false,keys:{}};
+const GAMX={prod:'',fab:'',dist:'',ase:'',tp:'',sub:'',pend:false,keys:{}};
 let _gmxRows=[];
 let GMX_SEL=null,GMX_SELTXT='';   // v9.44 — ganadas visibles con la selección de la sección (filtra también el Detalle de Oportunidades Ganadas)
 let GMX_MSG=null;                    // v9.26 — aviso tras completar una ganada desde esta sección
@@ -2143,7 +2214,7 @@ function gmxAgg(items,keyFn){
   return [...m.values()].map(g=>Object.assign(g,{name:Object.entries(g.lbl).sort((a,b)=>b[1]-a[1])[0][0],nOps:g.ops.size}))
     .sort((a,b)=>b.monto-a.monto||b.nOps-a.nOps);
 }
-const GMX_DIM={prod:it=>it.l.producto,fab:it=>it.l.fabricante,dist:it=>it.l.distribuidor,ase:it=>it.o.asesor,tp:it=>gmxTipo(it.o)};
+const GMX_DIM={prod:it=>it.l.producto,fab:it=>it.l.fabricante,dist:it=>it.l.distribuidor,ase:it=>it.o.asesor,tp:it=>gmxTipo(it.o),sub:it=>eqSubNom(it.o)};   // v9.49 — sub = equipo
 /* Filtro cruzado. Las dimensiones de propuesta (asesor, tipo) filtran por propuesta; las de línea
    (producto, fabricante, distribuidor) por propuesta que tenga una línea que coincida, para que al
    elegir un producto se sigan viendo los fabricantes de su propuesta aunque estén a nivel propuesta. */
@@ -2291,9 +2362,9 @@ const probBk=o=>{const p=probN(o.prob);return p==null?'Sin %':p>=75?'75 – 100 
 const xMot=s=>String(s||'').replace(/^Otro:.*$/,'Otro');
 const xIng=it=>GL[it.o.gestor]||it.o.gestor;
 const XDIM={
-  ab:{prod:['Producto',it=>it.l.producto,1],fab:['Fabricante (registro)',it=>it.l.fabricante,1],ase:['Asesor',it=>it.o.asesor],prob:['% Prob.',it=>probBk(it.o)],ing:['Ing. de Diseño',xIng]},
+  ab:{prod:['Producto',it=>it.l.producto,1],fab:['Fabricante (registro)',it=>it.l.fabricante,1],ase:['Asesor',it=>it.o.asesor],prob:['% Prob.',it=>probBk(it.o)],ing:['Ing. de Diseño',xIng],sub:['Equipo',it=>eqSubNom(it.o)]},
   pe:{prod:['Producto',it=>it.l.producto,1],fab:['Fabricante ofertado',it=>it.l.fabricante,1],dist:['Distribuidor',it=>it.l.distribuidor,1],fabC:['Fab. del competidor',it=>it.l.fabComp,1],
-      mot:['Motivo',it=>xMot(it.l.motivo)],comp:['Competidor',it=>it.l.competidor],ase:['Asesor',it=>it.o.asesor],ing:['Ing. de Diseño',xIng]}
+      mot:['Motivo',it=>xMot(it.l.motivo)],comp:['Competidor',it=>it.l.competidor],ase:['Asesor',it=>it.o.asesor],ing:['Ing. de Diseño',xIng],sub:['Equipo',it=>eqSubNom(it.o)]}
 };
 const xKey=(seg,d,o,l)=>gmxNorm(XDIM[seg][d][1]({o,l}));
 function xPass(seg,x,ex){return Object.keys(XDIM[seg]).every(d=>d===ex||!XMX[seg][d]||x.L.some(l=>xKey(seg,d,x.o,l)===XMX[seg][d]));}
@@ -2402,7 +2473,7 @@ function renderAbMix(rows){
   _abmxRows=rows||[];const el=document.getElementById('ab-mix');if(!el)return;
   const X=(rows||[]).map(o=>({o,L:abLineas(o)}));
   const sels=xmxSync('ab',X),Xv=X.filter(x=>xPass('ab',x,'')),it=ex=>xItems('ab',X,ex),D=XDIM.ab;
-  const prods=gmxAgg(it('prod'),D.prod[1]),fabs=gmxAgg(it('fab'),D.fab[1]),ases=gmxAgg(it('ase'),D.ase[1]),probs=gmxAgg(it('prob'),D.prob[1]),ings=gmxAgg(it('ing'),D.ing[1]);
+  const prods=gmxAgg(it('prod'),D.prod[1]),fabs=gmxAgg(it('fab'),D.fab[1]),ases=gmxAgg(it('ase'),D.ase[1]),probs=gmxAgg(it('prob'),D.prob[1]),ings=gmxAgg(it('ing'),D.ing[1]),subs=gmxAgg(it('sub'),D.sub[1]);
   const montoV=Xv.reduce((s,x)=>s+amtO(x.o),0),fcV=Xv.reduce((s,x)=>s+xFc(x.o),0),sinP=Xv.filter(x=>probN(x.o.prob)==null).length,conR=Xv.filter(x=>xConReg(x.o)).length;
   const lider=(a,lbl)=>a.length?`<div class="kv" style="font-size:22px">${esc(a[0].name)}</div><div class="kl">${lbl}</div><div class="ks">${fK(a[0].monto)} · ${pct(a[0].monto,montoV).toFixed(0)}% del pipeline · ${a[0].nOps} abierta${a[0].nOps!==1?'s':''}${a[1]?`<br>2.º ${esc(a[1].name)}`:''}</div>`
     :`<div class="kv" style="font-size:22px">—</div><div class="kl">${lbl}</div><div class="ks">Sin datos en esta selección</div>`;
@@ -2426,7 +2497,7 @@ function renderAbMix(rows){
   const cO=['Abiertas',g=>g.nOps],cM=['Monto',(g,t)=>`${fM(g.monto)}<div class="gmx-mut">${pct(g.monto,t).toFixed(1)}%</div>`],cF=['Forecast',g=>fK([...g.ops].reduce((s,o)=>s+xFc(o),0))];
   const montoF=Xv.filter(x=>x.L.some(l=>l.fabricante)).reduce((s,x)=>s+amtO(x.o),0);
   const ranks=`<div class="gmx-g2">${xRank('ab','fab','Fabricante (registro de oportunidad)','FABRICANTE 1/2 de la tarea. % sobre el monto de las abiertas con registro.',fabs,[cO,cM,cF],montoF,'#A78BFA')}${xRank('ab','prob','% de probabilidad de cierre','Rangos del % de probabilidad de la tarea. Forecast = monto × %.',probs,[cO,cM,cF],montoV,'#02C39A')}</div>
-    <div class="gmx-g2">${xRank('ab','ase','Asesores comerciales','Pipeline por asesor comercial.',ases,[cO,cM,cF],montoV,'#5B9FE8')}${xRank('ab','ing','Ing. de Diseño','Pipeline por Ing. de Diseño.',ings,[cO,cM,cF],montoV,'#F472B6')}</div>`;
+    <div class="gmx-g2">${xRank('ab','ase','Asesores comerciales','Pipeline por asesor comercial.',ases,[cO,cM,cF],montoV,'#5B9FE8')}${xRank('ab','ing','Ing. de Diseño','Pipeline por Ing. de Diseño.',ings,[cO,cM,cF],montoV,'#F472B6')}</div>${eqOn()?`<div class="gmx-g2">${xRank('ab','sub','Equipos comerciales (subgerente)','Pipeline por el subgerente directo del asesor (hoja ESTRUCTURA COMERCIAL).',subs,[cO,cM,cF],montoV,'#22D3EE')}<div></div></div>`:''}`;   // v9.49
   el.innerHTML=xSelBar('ab',sels)+kpis+(ABQ.show?abqHtml(Xv):'')+matriz+ranks;
 }
 
@@ -2441,7 +2512,7 @@ function renderPeMix(rows){
   const conD=Xv.filter(x=>x.d.length),pend=Xv.filter(x=>!x.d.length),nTot=Xv.length,montoT=Xv.reduce((s,x)=>s+amt(x.o),0);
   const motivos=gmxAgg(itE('mot'),D.mot[1]),comps=gmxAgg(itE('comp'),D.comp[1]);
   const fabs=gmxAgg(itE('fab'),D.fab[1]),fabC=gmxAgg(itE('fabC'),D.fabC[1]),dists=gmxAgg(itE('dist'),D.dist[1]),prods=gmxAgg(itE('prod'),D.prod[1]);
-  const ases=gmxAgg(itE('ase'),D.ase[1]),ings=gmxAgg(itE('ing'),D.ing[1]);
+  const ases=gmxAgg(itE('ase'),D.ase[1]),ings=gmxAgg(itE('ing'),D.ing[1]),subs=gmxAgg(itE('sub'),D.sub[1]);
   const conReg=Xv.filter(x=>(x.o.registros||[]).length).length;
   const lider=(a,lbl)=>a.length?`<div class="kv" style="font-size:22px">${esc(a[0].name)}</div><div class="kl">${lbl}</div><div class="ks">${fK(a[0].monto)} · ${a[0].nOps} perdida${a[0].nOps!==1?'s':''}${a[1]?`<br>2.º ${esc(a[1].name)}`:''}</div>`
     :`<div class="kv" style="font-size:22px">—</div><div class="kl">${lbl}</div><div class="ks">Sin perdidas con este dato</div>`;
@@ -2458,7 +2529,7 @@ function renderPeMix(rows){
   const ranks=`<div class="gmx-g2">${xRank('pe','mot','Motivos de pérdida','Motivo elegido al registrar la pérdida (PROYECTOS PERDIDOS).',motivos,[cO,cM],montoD,'#E55C6C')}${xRank('pe','comp','Competidores','Empresa que ganó el proyecto (si se conoce).',comps,[cO,cM],montoD,'#E55C6C')}</div>
     <div class="gmx-g2">${xRank('pe','fab','Fabricante ofertado','Fabricante que ofertamos en los productos perdidos.',fabs,[cO,cM],montoD,'#E55C6C')}${xRank('pe','fabC','Fabricante del competidor','Fabricante con el que ganó el competidor (si se conoce).',fabC,[cO,cM],montoD,'#E55C6C')}</div>
     <div class="gmx-g2">${xRank('pe','dist','Distribuidor ofertado','Distribuidor con el que se ofertó.',dists,[cO,cM],montoD,'#E55C6C')}${xRank('pe','ase','Perdidas por asesor comercial','Todas las perdidas visibles (con o sin detalle).',ases,[cO,cM],montoT,'#E55C6C')}</div>
-    <div class="gmx-g2">${xRank('pe','ing','Perdidas por Ing. de Diseño','Todas las perdidas visibles (con o sin detalle).',ings,[cO,cM],montoT,'#E55C6C')}<div></div></div>`;
+    <div class="gmx-g2">${xRank('pe','ing','Perdidas por Ing. de Diseño','Todas las perdidas visibles (con o sin detalle).',ings,[cO,cM],montoT,'#E55C6C')}${eqOn()?xRank('pe','sub','Perdidas por equipo (subgerente)','Subgerente directo del asesor (hoja ESTRUCTURA COMERCIAL). Todas las perdidas visibles.',subs,[cO,cM],montoT,'#E55C6C'):'<div></div>'}</div>`;   // v9.49
   /* v9.46 — matriz producto × fabricante / distribuidor / competidor (como Ops Ganadas) */
   XKEYS.pe.prod=prods.map(g=>g.k);
   const mxP=Math.max(1,...prods.map(g=>g.monto));
@@ -2701,7 +2772,7 @@ function renderGaMix(rows){
   const linF=vis.filter(it=>it.l.fabricante),linReg=linF.filter(it=>it.l.cambio==='NO'||it.l.cambio==='SI'),nCam=linReg.filter(it=>it.l.cambio==='SI').length;
   const cReg={CON:0,SIN:0,NOREQ:0};visX.forEach(x=>cReg[x.reg]++);
   const fabs=gmxAgg(items('fab'),GMX_DIM.fab),dists=gmxAgg(items('dist'),GMX_DIM.dist);
-  const prods=gmxAgg(items('prod'),GMX_DIM.prod),ases=gmxAgg(items('ase'),GMX_DIM.ase),tps=gmxAgg(items('tp'),GMX_DIM.tp);
+  const prods=gmxAgg(items('prod'),GMX_DIM.prod),ases=gmxAgg(items('ase'),GMX_DIM.ase),tps=gmxAgg(items('tp'),GMX_DIM.tp),subs=gmxAgg(items('sub'),GMX_DIM.sub);
   const montoVis=opsVis.reduce((s,o)=>s+amtO(o),0);
   /* Base de los % de fabricante / distribuidor: monto de las ganadas visibles que tienen ese dato */
   const opsConFab=visX.filter(x=>x.L.some(l=>l.fabricante)).map(x=>x.o),opsConDist=visX.filter(x=>x.L.some(l=>l.distribuidor)).map(x=>x.o);
@@ -2716,8 +2787,8 @@ function renderGaMix(rows){
   if(FAB_GAN===null)aviso=`<div class="gmx-warn">⚠ El backend publicado aún no envía FABRICANTES GANADOS. Publica <b>Code.gs v9.25</b>.</div>`;
   else if(!_gmxRows.some(o=>'pg' in o))aviso=`<div class="gmx-warn">⚠ El backend publicado no envía el histórico de PROYECTOS GANADOS. Publica <b>Code.gs v9.25</b> para aprovechar los fabricantes ya registrados.</div>`;
   /* Selección activa */
-  const selLbl={prod:'Producto',fab:'Fabricante',dist:'Distribuidor',ase:'Asesor',tp:'Tipo de proyecto'};
-  const lists={prod:prods,fab:fabs,dist:dists,ase:ases,tp:tps};
+  const selLbl={prod:'Producto',fab:'Fabricante',dist:'Distribuidor',ase:'Asesor',tp:'Tipo de proyecto',sub:'Equipo'};
+  const lists={prod:prods,fab:fabs,dist:dists,ase:ases,tp:tps,sub:subs};
   const nombreSel=d=>{const a=lists[d].find(g=>g.k===GAMX[d]);return a?a.name:GAMX[d];};
   const sels=Object.keys(selLbl).filter(d=>GAMX[d]);
   GMX_SEL=sels.length?new Set(OPL0.filter(x=>gmxOpPass(x,'')).map(x=>String(x.o.id))):null;
@@ -2780,7 +2851,7 @@ function renderGaMix(rows){
       ['Margen',g=>{const v=[...g.ops].map(o=>margN(o.margen)).filter(x=>x!=null);return v.length?(v.reduce((s,x)=>s+x,0)/v.length).toFixed(1)+'%':'—';}],
       ['Registro',g=>{const a=[...g.ops];return pct(a.filter(o=>opInfo.get(o).reg==='CON').length,a.length).toFixed(0)+'%';}]],montoVis)}
     ${gmxRank('tp','Tipo de proyecto','TIPO DE PROYECTO de PROYECTOS GANADOS (Público / Privado).',tps,[cOps,cMonto,cTCV,
-      ['MRC',g=>{let m=0;g.ops.forEach(o=>m+=+o.mrc||0);return fK(m);}]],montoVis)}</div>`;
+      ['MRC',g=>{let m=0;g.ops.forEach(o=>m+=+o.mrc||0);return fK(m);}]],montoVis)}</div>${eqOn()?`<div class="gmx-g2">${gmxRank('sub','Ganadas por equipo (subgerente)','Subgerente directo del asesor (hoja ESTRUCTURA COMERCIAL). TCV = NRC + MRC × meses de contrato.',subs,[cOps,cMonto,cTCV],montoVis)}<div></div></div>`:''}`;   // v9.49
   /* Detalle individual: una fila por producto / fabricante de cada propuesta */
   const det=visX.slice().sort((a,b)=>amtO(b.o)-amtO(a.o)).map(x=>{const o=x.o,L=x.L,rs=L.length,R=GMX_OPREG[x.reg],S=GMX_SRC[x.src];
     const regTxt=(o.registros||[]).map(r=>(r.fabricante||'')+(r.deal?' · '+r.deal:'')).filter(Boolean).join('; ');
@@ -2824,6 +2895,7 @@ function renderOpsTable(seg,filt){
     if(filt.g!=='ALL'&&o.gestor!==filt.g)return false;
     if(filt.t!=='ALL'&&o.tipo!==filt.t)return false;
     if(filt.asesor&&filt.asesor!=='ALL'&&(o.asesor||'').trim()!==filt.asesor)return false;
+    if(!eqPass(o,filt.subg))return false;   // v9.49
     if(filt.anio&&filt.anio!=='ALL'){const fa=parseFechaA(o.fechaA);if(!fa||fa.getFullYear()!==+filt.anio)return false;}
     if(filt.mes_f&&filt.mes_f!=='ALL'){if((o.mes||'').trim().toUpperCase()!==filt.mes_f)return false;}
     if(dDesde2||dHasta2){const fa=parseFechaA(o.fechaA);if(!fa)return false;if(dDesde2&&fa<dDesde2)return false;if(dHasta2&&fa>dHasta2)return false;}
@@ -2860,8 +2932,8 @@ function renderOpsTable(seg,filt){
   }
   _exclAllBuf[seg]=displayRows.map(o=>String(o.id));
   const _selT=seg==='ga'?(GMX_SEL?GMX_SELTXT:''):(XSEL[seg]?XSELTXT[seg]:'');   // v9.46
-  TABCP[seg]={rows:displayRows,g:filt.g,f:(filt.t!=='ALL'||q!==''||filt.asesor!=='ALL'||filt.anio!=='ALL'||filt.mes_f!=='ALL'||filt.desde!==''||filt.hasta!==''),lim:limitMsg,sel:_selT};   // v9.39 — 📋 Copiar
-  const _hasFilter=(filt.g!=='ALL'||filt.t!=='ALL'||q!==''||filt.asesor!=='ALL'||filt.anio!=='ALL'||filt.mes_f!=='ALL'||filt.desde!==''||filt.hasta!=='');
+  TABCP[seg]={rows:displayRows,g:filt.g,f:(filt.t!=='ALL'||q!==''||filt.asesor!=='ALL'||(filt.subg||'ALL')!=='ALL'||filt.anio!=='ALL'||filt.mes_f!=='ALL'||filt.desde!==''||filt.hasta!==''),lim:limitMsg,sel:_selT};   // v9.39 — 📋 Copiar
+  const _hasFilter=(filt.g!=='ALL'||filt.t!=='ALL'||q!==''||filt.asesor!=='ALL'||(filt.subg||'ALL')!=='ALL'||filt.anio!=='ALL'||filt.mes_f!=='ALL'||filt.desde!==''||filt.hasta!=='');
   const _exclAllHtml=(_hasFilter&&displayRows.length>0)?`<button class="excl-all-btn" onclick="onExclAll('${seg}')">⊘ Excluir todos (${displayRows.length})</button>`:'';
   const _gmxChip=_selT?`<button class="gmx-chip" onclick="${seg==='ga'?'gmxClr()':`xmxClr('${seg}')`}" title="Quitar la selección de Producto · Fabricantes · Distribuidores">${esc(_selT)} ✕</button>`:'';
   _tabOps[seg]=displayRows;
@@ -3071,7 +3143,7 @@ function buildRE(){
   const _cntPer=opsPe.length;
   const _cntPd=OPS.pd.filter(o=>!NO_OFERTA_ESTADOS.includes((o.estado||'').toUpperCase().trim())&&matchF(o,filt)).length;
   const _cntGe=OPS.pd.filter(o=>NO_OFERTA_ESTADOS.includes((o.estado||'').toUpperCase().trim())&&matchF(o,filt)).length;
-  const _active=(filt.g!=='ALL'||filt.t!=='ALL'||filt.q!==''||filt.asesor!=='ALL'||filt.anio!=='ALL'||filt.mes_f!=='ALL'||filt.desde!==''||filt.hasta!=='');
+  const _active=(filt.g!=='ALL'||filt.t!=='ALL'||filt.q!==''||filt.asesor!=='ALL'||(filt.subg||'ALL')!=='ALL'||filt.anio!=='ALL'||filt.mes_f!=='ALL'||filt.desde!==''||filt.hasta!=='');
   const _reBadge=document.getElementById('re-badge');
   if(_reBadge){_reBadge.style.display=_active?'inline':'none';if(_active)_reBadge.textContent='Filtro activo';}
   document.getElementById('re-totReg').textContent=_active?(_cntAb+_cntGa+_cntPer+_cntPd+_cntGe):TOTAL_REGISTROS_NETWORK;
@@ -3243,6 +3315,7 @@ function downloadPPT(){
   const _lbl=[];
   if(filt.g!=='ALL')_lbl.push('Gestor: '+GL[filt.g]);
   if(filt.t!=='ALL')_lbl.push('Tipo: '+filt.t);
+  if((filt.subg||'ALL')!=='ALL')_lbl.push('Equipo: '+eqNom(filt.subg));   // v9.49
   if(filt.asesor!=='ALL')_lbl.push('Asesor: '+filt.asesor);
   if(filt.anio!=='ALL')_lbl.push('Año: '+filt.anio);
   if(filt.mes_f!=='ALL')_lbl.push('Mes: '+filt.mes_f);
@@ -3315,6 +3388,7 @@ function resetPd(){
   _pdTipo='ALL';
   document.getElementById('pd-fg').value='ALL';
   document.getElementById('pd-fq').value='';
+  {const e=document.getElementById('pd-fsub');if(e)e.value='ALL';eqFillAse('pd');}   // v9.49
   document.getElementById('pd-fa').value='ALL';
   document.getElementById('pd-fanio').value='ALL';
   document.getElementById('pd-fmes').value='ALL';
@@ -3327,6 +3401,7 @@ function renderPd(){
   const g      = document.getElementById('pd-fg')?.value||'ALL';
   const q      = (document.getElementById('pd-fq')?.value||'').toLowerCase().trim();
   const asesor = document.getElementById('pd-fa')?.value||'ALL';
+  const subg   = document.getElementById('pd-fsub')?.value||'ALL';   // v9.49
   const anio   = document.getElementById('pd-fanio')?.value||'ALL';
   const mes_f  = document.getElementById('pd-fmes')?.value||'ALL';
   const desde  = document.getElementById('pd-fdesde')?.value||'';
@@ -3340,6 +3415,7 @@ function renderPd(){
     if(g!=='ALL' && o.gestor!==g) return false;
     if(_pdTipo!=='ALL' && o.tipo!==_pdTipo) return false;
     if(asesor!=='ALL' && (o.asesor||'').trim()!==asesor) return false;
+    if(!eqPass(o,subg)) return false;   // v9.49
     if(mes_f!=='ALL' && (o.mes||'').toUpperCase()!==mes_f) return false;
     if(anio!=='ALL'){
       const fa=parseFechaA(o.fechaA);
@@ -3540,6 +3616,7 @@ function resetGe(){
   _geTipo='ALL';
   document.getElementById('ge-fg').value='ALL';
   document.getElementById('ge-fq').value='';
+  {const e=document.getElementById('ge-fsub');if(e)e.value='ALL';eqFillAse('ge');}   // v9.49
   document.getElementById('ge-fa').value='ALL';
   document.getElementById('ge-fest').value='ALL';
   document.getElementById('ge-fanio').value='ALL';
@@ -3551,6 +3628,7 @@ function renderGe(){
   const g      = document.getElementById('ge-fg')?.value||'ALL';
   const q      = (document.getElementById('ge-fq')?.value||'').toLowerCase().trim();
   const asesor = document.getElementById('ge-fa')?.value||'ALL';
+  const subg   = document.getElementById('ge-fsub')?.value||'ALL';   // v9.49
   const fest   = document.getElementById('ge-fest')?.value||'ALL';
   const anio   = document.getElementById('ge-fanio')?.value||'ALL';
   const mes_f  = document.getElementById('ge-fmes')?.value||'ALL';
@@ -3563,6 +3641,7 @@ function renderGe(){
     if(g!=='ALL' && o.gestor!==g) return false;
     if(_geTipo!=='ALL' && o.tipo!==_geTipo) return false;
     if(asesor!=='ALL' && (o.asesor||'').trim()!==asesor) return false;
+    if(!eqPass(o,subg)) return false;   // v9.49
     if(fest!=='ALL' && (o.estado||'').toUpperCase().trim()!==fest.toUpperCase()) return false;
     if(mes_f!=='ALL' && (o.mes||'').toUpperCase()!==mes_f) return false;
     if(anio!=='ALL'){
@@ -3757,6 +3836,7 @@ async function initDashboard(){
     [...OPS.ab,...OPS.ga,...OPS.pd,...OPS.per].forEach(o=>{const a=ASESOR_ALIAS[asesorKey(o.asesor)];if(a)o.asesor=a;});   // v9.29
     [...OPS.ab,...OPS.ga,...OPS.pd,...OPS.per].forEach(o=>{if(!o.multiv&&/PROYECTO INTEGRAL MULTIVERTICAL/i.test(String(o.prod||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'')))o.multiv='SI';});   // v9.33
     aplicarIngenieros(data.ingenieros, [...OPS.ab,...OPS.ga,...OPS.pd,...OPS.per]);   // v9.18 — lista de ingenieros (hoja INGENIEROS)
+    aplicarEstructura(data.estructura, [...OPS.ab,...OPS.ga,...OPS.pd,...OPS.per]);   // v9.49 — subgerentes (hoja ESTRUCTURA COMERCIAL)
     // Diagnóstico — eliminar cuando todo funcione
     console.log('[NW] Backend response keys:', Object.keys(data));
     console.log('[NW] pendientes en data:', data.pendientes !== undefined ? data.pendientes.length : 'NO EXISTE (backend viejo)');
@@ -3793,7 +3873,7 @@ async function initDashboard(){
    VISTA GENERAL v9 — tarjetas resumidas + drawer de detalle
    Todo dato accesible en ≤3 clicks: tarjeta → lista → oportunidad
    ══════════════════════════════════════════════ */
-const VG={g:'ALL',t:'ALL',per:'ALL',asesor:'ALL',anio:'ALL',mes:'ALL',desde:'',hasta:''};
+const VG={g:'ALL',t:'ALL',per:'ALL',subg:'ALL',asesor:'ALL',anio:'ALL',mes:'ALL',desde:'',hasta:''};
 const SEGL={ab:'Abierta',ga:'Ganada',pe:'Perdida',pd:'Pendiente',ge:'Sin oferta'};
 const PERL={ALL:'Histórico',Y:'Año en curso',Q:'Trimestre',M:'Mes en curso','90':'Últ. 90 días',C:'Rango…'};
 const isNoOf=o=>NO_OFERTA_ESTADOS.includes((o.estado||'').toUpperCase().trim());
@@ -3824,7 +3904,7 @@ function vgFilt(over){
   else if(VG.per==='Q'){f.desde=_ymd(new Date(now.getFullYear(),Math.floor(now.getMonth()/3)*3,1));f.hasta=_ymd(now);}
   else if(VG.per==='90'){const d=new Date(now);d.setDate(d.getDate()-90);f.desde=_ymd(d);f.hasta=_ymd(now);}
   else if(VG.per==='C'){f.desde=VG.desde||'';f.hasta=VG.hasta||'';}
-  f.asesor=VG.asesor||'ALL';f.anio=VG.anio||'ALL';f.mes_f=VG.mes||'ALL';
+  f.asesor=VG.asesor||'ALL';f.subg=VG.subg||'ALL';f.anio=VG.anio||'ALL';f.mes_f=VG.mes||'ALL';
   return Object.assign(f,over||{});
 }
 /* Mismo universo que usan las pestañas (aggF / renderPd / renderGe) */
@@ -3875,7 +3955,7 @@ function vgList(kind,g,t){
 }
 
 /* ── render de la vista ── */
-function vgSet(k,v){VG[k]=v;lsSet('nw_vg_f_v9',VG);buildVG();}
+function vgSet(k,v){VG[k]=v;if(k==='subg'&&VG.asesor!=='ALL'&&!eqAsesores(v).includes(VG.asesor))VG.asesor='ALL';lsSet('nw_vg_f_v9',VG);buildVG();}   // v9.49 — equipo
 let _vgOpsCache=[];
 function vgOpenOpIdx(i){const o=_vgOpsCache[i];if(o)dwPush({type:'op',op:o});}
 
@@ -3888,18 +3968,19 @@ function renderStrip(){
   h+='<span class="lbl">Periodo</span>'+Object.keys(PERL).map(k=>ch('per',k,PERL[k])).join('');
   if(VG.per==='C')h+=`<input type="date" class="vsel" value="${VG.desde||''}" onchange="vgSet('desde',this.value)" title="Desde (día asignado)"><span class="lbl" style="margin:0">a</span><input type="date" class="vsel" value="${VG.hasta||''}" onchange="vgSet('hasta',this.value)" title="Hasta (incluido)">`;
   const all=[...OPS.ab,...OPS.ga,...OPS.per,...OPS.pd];
-  const ases=[...new Set(all.map(o=>(o.asesor||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'es'));
+  const ases=eqAsesores(VG.subg||'ALL');   // v9.49 — solo los del equipo elegido
   const anos=[...new Set(all.map(o=>{const d=parseFechaA(o.fechaA);return d?d.getFullYear():null;}).filter(Boolean))].sort((a,b)=>b-a);
   const MES=['ENERO','FEBRERO','MARZO','ABRIL','MAYO','JUNIO','JULIO','AGOSTO','SEPTIEMBRE','OCTUBRE','NOVIEMBRE','DICIEMBRE'];
   const sel=(k,lbl,opts,all)=>`<select class="vsel${VG[k]!=='ALL'?' on':''}" onchange="vgSet('${k}',this.value)" title="${lbl}"><option value="ALL">${all}</option>${opts.map(v=>`<option value="${escA(String(v))}"${String(VG[k])===String(v)?' selected':''}>${esc(String(v).charAt(0)+String(v).slice(1).toLowerCase())}</option>`).join('')}</select>`;
+  if(eqOn())h+='<span class="lbl">Equipo</span>'+`<select class="vsel${(VG.subg||'ALL')!=='ALL'?' on':''}" onchange="vgSet('subg',this.value)" title="Subgerente comercial: muestra todo su equipo">${eqOpts(VG.subg||'ALL')}</select>`;   // v9.49
   h+='<span class="lbl">Más</span>'+sel('asesor','Asesor comercial',ases,'Asesor: todos')+sel('anio','Año (día asignado)',anos,'Año: todos')+sel('mes','Mes (columna MES)',MES,'Mes: todos');
-  const act=['g','t','asesor','anio','mes'].some(k=>VG[k]!=='ALL')||VG.per!=='ALL';
+  const act=['g','t','subg','asesor','anio','mes'].some(k=>(VG[k]||'ALL')!=='ALL')||VG.per!=='ALL';
   if(act)h+=`<button class="vchip" onclick="vgReset()" title="Quitar todos los filtros">✕ Limpiar</button>`;
   const ts=window._vgTs?new Date(window._vgTs):null;
   h+=`<span class="vg-upd">${ts&&!isNaN(ts)?'Datos: '+ts.toLocaleString('es-EC',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'}):''} <button class="vchip" style="margin-left:6px" onclick="initDashboard()">↻ Actualizar</button></span>`;
   el.innerHTML=h;
 }
-function vgReset(){Object.assign(VG,{g:'ALL',t:'ALL',per:'ALL',asesor:'ALL',anio:'ALL',mes:'ALL',desde:'',hasta:''});lsSet('nw_vg_f_v9',VG);buildVG();}
+function vgReset(){Object.assign(VG,{g:'ALL',t:'ALL',per:'ALL',subg:'ALL',asesor:'ALL',anio:'ALL',mes:'ALL',desde:'',hasta:''});lsSet('nw_vg_f_v9',VG);buildVG();}
 
 /* ══════════ DRAWER ══════════ */
 let dwStack=[];
@@ -4092,6 +4173,7 @@ function goTab(seg,g,q,t2){
   const set=(id,v)=>{const e=document.getElementById(id);if(e)e.value=v;};
   set(`${seg}-fg`,g);set(`${seg}-fq`,q||'');
   if(!q){set(`${seg}-fdesde`,f.desde);set(`${seg}-fhasta`,f.hasta);}else{set(`${seg}-fdesde`,'');set(`${seg}-fhasta`,'');}
+  set(`${seg}-fsub`,eqOn()?(VG.subg||'ALL'):'ALL');eqFillAse(seg);   // v9.49
   set(`${seg}-fa`,VG.asesor||'ALL');set(`${seg}-fanio`,VG.anio||'ALL');set(`${seg}-fmes`,VG.mes||'ALL');
   if(seg==='pd'){setPdT(t,btns[idx]);}
   else if(seg==='ge'){set('ge-fest','ALL');setGeT(t,btns[idx]);}
