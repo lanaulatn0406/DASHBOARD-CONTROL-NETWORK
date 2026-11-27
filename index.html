@@ -1489,40 +1489,36 @@ let OPS = {ab:[], ga:[], pe:[], pd:[], per:[]};
 const asesorKey=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toUpperCase().replace(/[^A-Z0-9]/g,'');
 const ASESOR_ALIAS={YESENIACOYANTES:'Yessenia Collantes',YESENIACOLLANTES:'Yessenia Collantes',YESSENIACOYANTES:'Yessenia Collantes'};
 /* v9.49 — VISTA POR EQUIPOS. data.estructura = hoja ESTRUCTURA COMERCIAL (Usuario, Nombre, Rol, Reporta a, Activo, Alias).
-   El asesor de cada tarea se ubica por Nombre o Alias (asesorKey) y se unifica al Nombre de la hoja. El filtro
-   "Subgerente" muestra todo lo que tiene a cargo: sus asesores directos y los equipos de quienes le reportan
-   (árbol por "Reporta a"). EQ_SIN = asesores sin ningún subgerente arriba (o sin asesor). Sin hoja → no se muestra. */
+   El asesor de cada tarea se ubica por Nombre o Alias (asesorKey) y se unifica al Nombre de la hoja.
+   v9.50 — los equipos son INDEPENDIENTES: cada asesor pertenece al primer SUBGERENTE que encuentra subiendo por
+   "Reporta a" (Gabriela Moreno → Diego Cornejo → Francisco Villacreces) y ahí se corta; aunque un subgerente
+   tenga "Reporta a" otro subgerente, sus equipos no se mezclan. Lista del filtro plana y alfabética.
+   EQ_SIN = asesores sin subgerente (o sin asesor). Sin hoja → el filtro no se muestra. */
 const EQ_SIN='__SIN';
-let EQ={rows:[],byU:{},byKey:{},subs:[],chain:new Map()};
+let EQ={rows:[],byU:{},byKey:{},subs:[],sub:new Map()};
 function aplicarEstructura(lista,ops){
-  EQ={rows:(lista||[]).filter(r=>r&&r.usuario),byU:{},byKey:{},subs:[],chain:new Map()};
+  EQ={rows:(lista||[]).filter(r=>r&&r.usuario),byU:{},byKey:{},subs:[],sub:new Map()};
   EQ.rows.forEach(r=>{EQ.byU[r.usuario]=r;});
   EQ.rows.forEach(r=>[r.nombre,...(r.alias||[])].forEach(n=>{const k=asesorKey(n);if(k&&!EQ.byKey[k])EQ.byKey[k]=r;}));
   (ops||[]).forEach(o=>{const r=EQ.byKey[asesorKey(o.asesor)];if(r&&r.nombre)o.asesor=r.nombre;});
-  /* subgerentes en orden de árbol: los de arriba primero y debajo los que les reportan */
-  const esSub=r=>r.rol==='SUBGERENTE',nom=r=>r.nombre||r.usuario,subs=EQ.rows.filter(esSub);
-  const hijos=u=>subs.filter(r=>eqJefeSub(r.usuario)===u).sort((a,b)=>nom(a).localeCompare(nom(b),'es'));
-  const raices=subs.filter(r=>!eqJefeSub(r.usuario)).sort((a,b)=>nom(a).localeCompare(nom(b),'es'));
-  const vis=new Set(),add=(r,d)=>{if(vis.has(r.usuario))return;vis.add(r.usuario);EQ.subs.push({usuario:r.usuario,nombre:nom(r),nivel:d,activo:r.activo!==false});hijos(r.usuario).forEach(h=>add(h,d+1));};
-  raices.forEach(r=>add(r,0));subs.forEach(r=>add(r,0));
+  EQ.subs=EQ.rows.filter(r=>r.rol==='SUBGERENTE').map(r=>({usuario:r.usuario,nombre:r.nombre||r.usuario,activo:r.activo!==false}))
+    .sort((a,b)=>a.nombre.localeCompare(b.nombre,'es'));
 }
-/* usuario del subgerente más cercano por encima de u (sin contar a u) */
-function eqJefeSub(u){const seen=new Set([u]);let j=(EQ.byU[u]||{}).reporta;while(j&&!seen.has(j)){seen.add(j);const r=EQ.byU[j];if(!r)return '';if(r.rol==='SUBGERENTE')return j;j=r.reporta;}return '';}
-/* cadena del asesor hacia arriba (incluye a la persona) — memo por nombre */
-function eqChain(asesor){
-  const k=asesorKey(asesor);if(EQ.chain.has(k))return EQ.chain.get(k);
-  const c=[],seen=new Set();let u=(EQ.byKey[k]||{}).usuario;
-  while(u&&EQ.byU[u]&&!seen.has(u)){seen.add(u);c.push(u);u=EQ.byU[u].reporta;}
-  EQ.chain.set(k,c);return c;
+/* usuario del subgerente del asesor: la persona misma si es subgerente, o el primero hacia arriba — memo por nombre */
+function eqSubU(asesor){
+  const k=asesorKey(asesor);if(EQ.sub.has(k))return EQ.sub.get(k);
+  let u=(EQ.byKey[k]||{}).usuario,res='';const seen=new Set();
+  while(u&&EQ.byU[u]&&!seen.has(u)){seen.add(u);if(EQ.byU[u].rol==='SUBGERENTE'){res=u;break;}u=EQ.byU[u].reporta;}
+  EQ.sub.set(k,res);return res;
 }
 const eqOn=()=>EQ.subs.length>0;
-const eqSinSub=o=>!eqChain(o.asesor).some(u=>(EQ.byU[u]||{}).rol==='SUBGERENTE');
-function eqPass(o,subg){if(!subg||subg==='ALL'||!eqOn())return true;return subg===EQ_SIN?eqSinSub(o):eqChain(o.asesor).includes(subg);}
-/* subgerente directo (el más cercano) — para los rankings por equipo */
-function eqSubNom(o){const u=eqChain(o.asesor).find(x=>(EQ.byU[x]||{}).rol==='SUBGERENTE');return u?(EQ.byU[u].nombre||u):'Sin subgerente';}
+const eqSinSub=o=>!eqSubU(o.asesor);
+function eqPass(o,subg){if(!subg||subg==='ALL'||!eqOn())return true;return subg===EQ_SIN?eqSinSub(o):eqSubU(o.asesor)===subg;}
+/* nombre del equipo de la tarea — para los rankings por equipo */
+function eqSubNom(o){const u=eqSubU(o.asesor);return u?(EQ.byU[u].nombre||u):'Sin subgerente';}
 const eqNom=u=>u===EQ_SIN?'Sin subgerente':((EQ.byU[u]||{}).nombre||u);
 function eqOpts(cur){
-  return '<option value="ALL">Todos los equipos</option>'+EQ.subs.map(s=>`<option value="${escA(s.usuario)}"${s.usuario===cur?' selected':''}>${'   '.repeat(s.nivel)}${s.nivel?'↳ ':''}${esc(s.nombre)}${s.activo?'':' (inactivo)'}</option>`).join('')
+  return '<option value="ALL">Todos los equipos</option>'+EQ.subs.map(s=>`<option value="${escA(s.usuario)}"${s.usuario===cur?' selected':''}>${esc(s.nombre)}${s.activo?'':' (inactivo)'}</option>`).join('')
     +`<option value="${EQ_SIN}"${cur===EQ_SIN?' selected':''}>Sin subgerente</option>`;
 }
 /* asesores visibles en el desplegable según el subgerente elegido */
@@ -2497,7 +2493,7 @@ function renderAbMix(rows){
   const cO=['Abiertas',g=>g.nOps],cM=['Monto',(g,t)=>`${fM(g.monto)}<div class="gmx-mut">${pct(g.monto,t).toFixed(1)}%</div>`],cF=['Forecast',g=>fK([...g.ops].reduce((s,o)=>s+xFc(o),0))];
   const montoF=Xv.filter(x=>x.L.some(l=>l.fabricante)).reduce((s,x)=>s+amtO(x.o),0);
   const ranks=`<div class="gmx-g2">${xRank('ab','fab','Fabricante (registro de oportunidad)','FABRICANTE 1/2 de la tarea. % sobre el monto de las abiertas con registro.',fabs,[cO,cM,cF],montoF,'#A78BFA')}${xRank('ab','prob','% de probabilidad de cierre','Rangos del % de probabilidad de la tarea. Forecast = monto × %.',probs,[cO,cM,cF],montoV,'#02C39A')}</div>
-    <div class="gmx-g2">${xRank('ab','ase','Asesores comerciales','Pipeline por asesor comercial.',ases,[cO,cM,cF],montoV,'#5B9FE8')}${xRank('ab','ing','Ing. de Diseño','Pipeline por Ing. de Diseño.',ings,[cO,cM,cF],montoV,'#F472B6')}</div>${eqOn()?`<div class="gmx-g2">${xRank('ab','sub','Equipos comerciales (subgerente)','Pipeline por el subgerente directo del asesor (hoja ESTRUCTURA COMERCIAL).',subs,[cO,cM,cF],montoV,'#22D3EE')}<div></div></div>`:''}`;   // v9.49
+    <div class="gmx-g2">${xRank('ab','ase','Asesores comerciales','Pipeline por asesor comercial.',ases,[cO,cM,cF],montoV,'#5B9FE8')}${xRank('ab','ing','Ing. de Diseño','Pipeline por Ing. de Diseño.',ings,[cO,cM,cF],montoV,'#F472B6')}</div>${eqOn()?`<div class="gmx-g2">${xRank('ab','sub','Equipos comerciales (subgerente)','Pipeline por equipo: subgerente del asesor (hoja ESTRUCTURA COMERCIAL).',subs,[cO,cM,cF],montoV,'#22D3EE')}<div></div></div>`:''}`;   // v9.49
   el.innerHTML=xSelBar('ab',sels)+kpis+(ABQ.show?abqHtml(Xv):'')+matriz+ranks;
 }
 
@@ -2529,7 +2525,7 @@ function renderPeMix(rows){
   const ranks=`<div class="gmx-g2">${xRank('pe','mot','Motivos de pérdida','Motivo elegido al registrar la pérdida (PROYECTOS PERDIDOS).',motivos,[cO,cM],montoD,'#E55C6C')}${xRank('pe','comp','Competidores','Empresa que ganó el proyecto (si se conoce).',comps,[cO,cM],montoD,'#E55C6C')}</div>
     <div class="gmx-g2">${xRank('pe','fab','Fabricante ofertado','Fabricante que ofertamos en los productos perdidos.',fabs,[cO,cM],montoD,'#E55C6C')}${xRank('pe','fabC','Fabricante del competidor','Fabricante con el que ganó el competidor (si se conoce).',fabC,[cO,cM],montoD,'#E55C6C')}</div>
     <div class="gmx-g2">${xRank('pe','dist','Distribuidor ofertado','Distribuidor con el que se ofertó.',dists,[cO,cM],montoD,'#E55C6C')}${xRank('pe','ase','Perdidas por asesor comercial','Todas las perdidas visibles (con o sin detalle).',ases,[cO,cM],montoT,'#E55C6C')}</div>
-    <div class="gmx-g2">${xRank('pe','ing','Perdidas por Ing. de Diseño','Todas las perdidas visibles (con o sin detalle).',ings,[cO,cM],montoT,'#E55C6C')}${eqOn()?xRank('pe','sub','Perdidas por equipo (subgerente)','Subgerente directo del asesor (hoja ESTRUCTURA COMERCIAL). Todas las perdidas visibles.',subs,[cO,cM],montoT,'#E55C6C'):'<div></div>'}</div>`;   // v9.49
+    <div class="gmx-g2">${xRank('pe','ing','Perdidas por Ing. de Diseño','Todas las perdidas visibles (con o sin detalle).',ings,[cO,cM],montoT,'#E55C6C')}${eqOn()?xRank('pe','sub','Perdidas por equipo (subgerente)','Subgerente del asesor (hoja ESTRUCTURA COMERCIAL). Todas las perdidas visibles.',subs,[cO,cM],montoT,'#E55C6C'):'<div></div>'}</div>`;   // v9.49
   /* v9.46 — matriz producto × fabricante / distribuidor / competidor (como Ops Ganadas) */
   XKEYS.pe.prod=prods.map(g=>g.k);
   const mxP=Math.max(1,...prods.map(g=>g.monto));
@@ -2851,7 +2847,7 @@ function renderGaMix(rows){
       ['Margen',g=>{const v=[...g.ops].map(o=>margN(o.margen)).filter(x=>x!=null);return v.length?(v.reduce((s,x)=>s+x,0)/v.length).toFixed(1)+'%':'—';}],
       ['Registro',g=>{const a=[...g.ops];return pct(a.filter(o=>opInfo.get(o).reg==='CON').length,a.length).toFixed(0)+'%';}]],montoVis)}
     ${gmxRank('tp','Tipo de proyecto','TIPO DE PROYECTO de PROYECTOS GANADOS (Público / Privado).',tps,[cOps,cMonto,cTCV,
-      ['MRC',g=>{let m=0;g.ops.forEach(o=>m+=+o.mrc||0);return fK(m);}]],montoVis)}</div>${eqOn()?`<div class="gmx-g2">${gmxRank('sub','Ganadas por equipo (subgerente)','Subgerente directo del asesor (hoja ESTRUCTURA COMERCIAL). TCV = NRC + MRC × meses de contrato.',subs,[cOps,cMonto,cTCV],montoVis)}<div></div></div>`:''}`;   // v9.49
+      ['MRC',g=>{let m=0;g.ops.forEach(o=>m+=+o.mrc||0);return fK(m);}]],montoVis)}</div>${eqOn()?`<div class="gmx-g2">${gmxRank('sub','Ganadas por equipo (subgerente)','Subgerente del asesor (hoja ESTRUCTURA COMERCIAL). TCV = NRC + MRC × meses de contrato.',subs,[cOps,cMonto,cTCV],montoVis)}<div></div></div>`:''}`;   // v9.49
   /* Detalle individual: una fila por producto / fabricante de cada propuesta */
   const det=visX.slice().sort((a,b)=>amtO(b.o)-amtO(a.o)).map(x=>{const o=x.o,L=x.L,rs=L.length,R=GMX_OPREG[x.reg],S=GMX_SRC[x.src];
     const regTxt=(o.registros||[]).map(r=>(r.fabricante||'')+(r.deal?' · '+r.deal:'')).filter(Boolean).join('; ');
